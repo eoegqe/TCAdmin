@@ -1,3 +1,4 @@
+import { PermissionEditor, IncidentManager } from "./Operations.jsx";
 import React, { useEffect, useState } from "react";
 import { ShieldCheck, Users, LogOut, RefreshCw, LockKeyhole, AlertCircle, UserCog, KeyRound, Copy, Trash2, Save, ExternalLink, X, Mail, Paperclip, Send, Download, BadgeCheck, FileCheck2, Settings, AppWindow, UserRound, ChevronDown, Power } from "lucide-react";
 
@@ -806,6 +807,8 @@ export default function App() {
           ...(CAN_MANAGE_SUBACCOUNTS(displayRole) ? [{ id: "verification", label: "Verification", icon: <BadgeCheck size={16} /> }] : []),
           ...(CAN_MANAGE_CLIENTS(displayRole) ? [{ id: "apps", label: "Apps", icon: <KeyRound size={16} /> }] : []),
           ...(user?.role === "owner" ? [{ id: "maintenance", label: "Maintenance", icon: <Power size={16} /> }] : []),
+          ...(user.id === 1 && user.role === "owner" ? [{ id: "permissions", label: "Permissions", icon: <LockKeyhole size={16} /> }] : []),
+          ...(CAN_MANAGE_CLIENTS(displayRole) ? [{ id: "incidents", label: "Incidents", icon: <AlertCircle size={16} /> }] : []),
           { id: "settings", label: "Settings", icon: <Settings size={16} /> }
         ].map(item => <button key={item.id} className={activeSection === item.id ? "tcadmin-nav-button active" : "tcadmin-nav-button"} onClick={() => setActiveSection(item.id)}>{item.icon}{item.label}</button>)}
       </nav>
@@ -821,6 +824,8 @@ export default function App() {
 {serviceMaintenanceLoading ? <p className="tcadmin-muted">Loading services…</p> : serviceMaintenance.map(service => <div className="tcadmin-maintenance-service" key={service.service_id}><div><strong>{service.name}</strong><span>{service.host}</span></div><span className={Number(service.maintenance) === 1 ? "tcadmin-maintenance-on" : "tcadmin-maintenance-off"}>{Number(service.maintenance) === 1 ? "Maintenance" : "Operational checks"}</span><button className={Number(service.maintenance) === 1 ? "tcadmin-danger" : "tcadmin-save"} disabled={Boolean(serviceMaintenanceSaving)} onClick={() => toggleServiceMaintenance(service)}>{serviceMaintenanceSaving === service.service_id ? "Saving…" : Number(service.maintenance) === 1 ? "Disable" : "Enable maintenance"}</button></div>)}
 </div><p className="tcadmin-muted">Only the Owner can change these settings. Values are stored in the shared TC D1 database (0 = off, 1 = on).</p></div></section>}
 
+      {activeSection === "permissions" && user.id === 1 && user.role === "owner" && <PermissionEditor request={(path, options) => api(path, token, options)} />}
+      {activeSection === "incidents" && CAN_MANAGE_CLIENTS(displayRole) && <IncidentManager request={(path, options) => api(path, token, options)} />}
       {activeSection === "settings" && <section className="tcadmin-panel"><div className="tcadmin-panel-title"><div><Settings size={19} /><div><h2>Settings</h2><p>Manage your TCAdmin workspace preferences.</p></div></div></div><p className="tcadmin-muted">TC Admin display preferences are managed in TC Accounts.</p></section>}
 
       {activeSection === "home" && <section className="tcadmin-section-grid">

@@ -1,3 +1,4 @@
+import { checkCapability, incidents, permissions, protectedRoutes } from "../functions/api/admin/operations.js";
 import { onRequestGet as health } from "../functions/api/health.js";
 import { onRequestGet as publicOfficialApps } from "../functions/api/public/official-apps.js";
 import { onRequestGet as listOfficialApps, onRequestPost as saveOfficialApp, onRequestDelete as deleteOfficialApp } from "../functions/api/admin/official-apps.js";
@@ -13,6 +14,11 @@ import { onRequestGet as listSubAccounts, onRequestPost as updateSubAccounts } f
 import { onRequestGet as getMaintenance, onRequestPost as setMaintenance } from "../functions/api/admin/maintenance.js";
 
 const routes = new Map([
+  ["GET /api/admin/permissions", permissions],
+  ["PATCH /api/admin/permissions", permissions],
+  ["GET /api/admin/incidents", incidents],
+  ["POST /api/admin/incidents", incidents],
+  ["PATCH /api/admin/incidents", incidents],
   ["GET /api/health", health],
   ["GET /api/public/apps", publicOfficialApps],
   ["GET /api/admin/official-apps", listOfficialApps],
@@ -40,11 +46,18 @@ const routes = new Map([
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const handler = routes.get(`${request.method.toUpperCase()} ${url.pathname}`);
+    const route = `${request.method.toUpperCase()} ${url.pathname}`;
+    const handler = routes.get(route);
 
     if (handler) {
       try {
-        return await handler({ request, env, ctx });
+        const context = { request, env, ctx };
+        const capability = protectedRoutes.get(route);
+        if (capability) {
+          const auth = await checkCapability(context, capability);
+          if (auth.error) return auth.error;
+        }
+        return await handler(context);
       } catch (error) {
         console.error("TC Admin API request failed:", error);
         return Response.json(
